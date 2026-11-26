@@ -1,0 +1,44 @@
+/* IOC Lookup — minimal host-page styling. Popover/panel UI lives in shadow DOM
+   and is styled inline in content.js so the host page's CSS can't clobber it. */
+
+.ioc-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  box-sizing: border-box !important;
+  font-size: 10px !important;
+  line-height: 16px !important;
+  text-align: center !important;
+  padding: 0 !important;
+  margin: 0 3px !important;
+  border-radius: 4px !important;
+  cursor: pointer !important;
+  vertical-align: middle !important;
+  float: none !important;
+  clear: none !important;
+  position: static !important;
+  transform: none !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  background: #1f6feb !important;
+  color: #fff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+  user-select: none !important;
+  border: none !important;
+  overflow: hidden !important;
+}
+.ioc-badge:hover { filter: brightness(1.15) !important; }
+.ioc-badge.ioc-verdict-malicious { background: #d1242f !important; }
+.ioc-badge.ioc-verdict-suspicious { background: #bf8700 !important; }
+.ioc-badge.ioc-verdict-clean { background: #1a7f37 !important; }
+.ioc-badge.ioc-verdict-allowlisted,
+.ioc-badge.ioc-verdict-info,
+.ioc-badge.ioc-verdict-unknown { background: #57606a !important; }
+.ioc-badge.ioc-verdict-pending { background: #8250df !important; }
+
+.ioc-badges-hidden .ioc-badge { display: none !important; }

@@ -1,0 +1,123 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>IOC Lookup — Check Selection</title>
+  <style>
+    :root { color-scheme: dark light; }
+    :root {
+      --bg: var(--bg); --panel: var(--panel); --border: var(--border); --btn: var(--btn);
+      --text: var(--text); --text2: var(--text2); --muted: var(--muted); --accent: var(--accent);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #ffffff; --panel: #f6f8fa; --border: #d0d7de; --btn: #eaeef2;
+        --text: #1f2328; --text2: #444c56; --muted: #57606a; --accent: #0969da;
+      }
+    }
+    :root[data-theme="light"] {
+      --bg: #ffffff; --panel: #f6f8fa; --border: #d0d7de; --btn: #eaeef2;
+      --text: #1f2328; --text2: #444c56; --muted: #57606a; --accent: #0969da;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 620px; margin: 0 auto; padding: 24px; font-size: 13.5px; }
+    h1 { font-size: 16px; margin-bottom: 4px; }
+    .lead { color: var(--muted); font-size: 11.5px; margin-top: 0; }
+
+    .ioc-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 12px 0 16px; }
+    .ioc-box .row1 { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .type-chip { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 2px 8px; border-radius: 20px; background: rgba(88,166,255,.13); color: var(--accent); white-space: nowrap; }
+    select#typeSel { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 7px; font-size: 12px; outline: none; margin-left: auto; }
+    textarea#valueInput {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px;
+      padding: 8px 10px; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      outline: none; resize: vertical; min-height: 44px; word-break: break-all;
+    }
+    textarea#valueInput:focus { border-color: var(--accent); }
+    .ioc-box .edit-hint { color: var(--muted); font-size: 10.5px; margin-top: 5px; }
+
+    .cat-label { color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; margin: 12px 2px 6px; }
+    .prov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    button.prov { display: flex; align-items: center; gap: 7px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; cursor: pointer; font-size: 12px; text-align: left; }
+    button.prov:hover:not(:disabled) { background: var(--btn); border-color: var(--accent); }
+    button.prov:disabled { opacity: .5; cursor: not-allowed; }
+    button.prov .dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; background: #3fb950; }
+    button.prov.needs-key .dot { background: #57606a; }
+    button.prov .keytag { margin-left: auto; font-size: 9px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px; }
+
+    .util-row { display: flex; gap: 6px; margin-top: 14px; }
+    button.util { background: var(--btn); color: var(--text2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 12px; }
+    button.util:hover { background: var(--border); }
+
+    #results { margin-top: 16px; }
+    .result { margin-bottom: 8px; padding: 10px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--btn); border-left: 3px solid #57606a; font-size: 12.5px; }
+    .result.v-malicious { border-left-color: #f85149; }
+    .result.v-suspicious { border-left-color: #d29922; }
+    .result.v-clean { border-left-color: #3fb950; }
+    .result.v-pending { border-left-color: #a371f7; }
+    .result .r-head { display: flex; align-items: center; gap: 8px; }
+    .result .vchip { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 2px 7px; border-radius: 20px; }
+    .vchip.c-malicious { background: rgba(248,81,73,.15); color: #f85149; }
+    .vchip.c-suspicious { background: rgba(210,153,34,.15); color: #d29922; }
+    .vchip.c-clean { background: rgba(63,185,80,.15); color: #3fb950; }
+    .vchip.c-pending { background: rgba(163,113,247,.15); color: #a371f7; }
+    .vchip.c-other { background: rgba(139,148,158,.12); color: var(--muted); }
+    .result .rprov { color: var(--accent); font-weight: 600; flex: 1; }
+    .result .rscore { color: var(--muted); font-size: 11px; }
+    .result .rsum { margin-top: 4px; color: var(--text2); }
+    .result details { margin-top: 6px; }
+    .result summary { cursor: pointer; color: var(--muted); font-size: 11.5px; }
+    .result summary:hover { color: var(--text); }
+    .result .kv { display: grid; grid-template-columns: 130px 1fr; gap: 3px 10px; margin-top: 6px; font-size: 11.5px; }
+    .result .kv .k { color: var(--muted); }
+    .result .kv .v { word-break: break-all; font-family: ui-monospace, monospace; font-size: 11px; }
+    .result a { color: var(--accent); text-decoration: none; font-size: 11.5px; }
+    .result .rlink { display: inline-block; margin-top: 6px; }
+    .empty-note { color: var(--muted); font-size: 12px; }
+  
+    /* styled scrollbars: thin, rounded, theme-aware */
+    * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb, #999) transparent; }
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb, #999); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover, #777); border: 2px solid transparent; background-clip: content-box; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+</style>
+</head>
+<body>
+  <h1>IOC Lookup — selected text check</h1>
+  <p class="lead">Used when the content script can't run on the original page (PDF viewer, chrome:// pages). You can edit the value and override the detected type before checking.</p>
+
+  <div class="ioc-box">
+    <div class="row1">
+      <span class="type-chip" id="typeChip">unknown</span>
+      <select id="typeSel">
+        <option value="ip">IP</option>
+        <option value="domain">Domain</option>
+        <option value="url">URL</option>
+        <option value="hash">Hash</option>
+        <option value="cve">CVE</option>
+        <option value="email">Email</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <textarea id="valueInput" spellcheck="false"></textarea>
+    <div class="edit-hint">Defanged input (hxxp://, [.], [at]) is automatically re-fanged before checking.</div>
+  </div>
+
+  <div id="actions"></div>
+
+  <div class="util-row">
+    <button class="util" id="copyDefanged">Copy defanged</button>
+    <button class="util" id="copyRaw">Copy raw</button>
+  </div>
+
+  <div id="results"></div>
+
+  <script src="lib/providers.js"></script>
+  <script src="lib/defang.js"></script>
+  <script src="lib/detectors.js"></script>
+  <script src="lib/provider-icons.js"></script>
+  <script src="checker.js"></script>
+</body>
+</html>

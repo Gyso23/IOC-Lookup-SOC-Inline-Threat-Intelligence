@@ -1,0 +1,452 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>IOC Lookup — Options</title>
+  <style>
+    :root { color-scheme: dark light; }
+    :root {
+      --bg: #0d1117; --canvas: #0d1117; --card: #161b22; --panel: #161b22; --border: #30363d; --btn: #21262d;
+      --text: #e6edf3; --text2: #c9d1d9; --muted: #8b949e; --accent: #2f6feb; --accent-text: #58a6ff;
+      --rowline: #21262d; --inputbg: #0d1117;
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #ffffff; --canvas: #eef1f5; --card: #ffffff; --panel: #f6f8fa; --border: #d8dee6; --btn: #eaeef2;
+        --text: #1f2328; --text2: #444c56; --muted: #65707d; --accent: #2563eb; --accent-text: #2563eb;
+        --rowline: #eef1f5; --inputbg: #ffffff;
+      }
+    }
+    :root[data-theme="light"] {
+      --bg: #ffffff; --canvas: #eef1f5; --card: #ffffff; --panel: #f6f8fa; --border: #d8dee6; --btn: #eaeef2;
+      --text: #1f2328; --text2: #444c56; --muted: #65707d; --accent: #2563eb; --accent-text: #2563eb;
+      --rowline: #eef1f5; --inputbg: #ffffff;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { background: var(--canvas); color: var(--text); margin: 0; padding: 0 18px 28px; font-size: 13px; }
+
+    /* ---------- pinned application header ---------- */
+    .appbar {
+      position: sticky; top: 0; z-index: 20; background: var(--card);
+      border-bottom: 1px solid var(--border); margin: 0 -18px 16px; padding: 10px 18px;
+      display: flex; align-items: center; gap: 12px; min-height: 58px;
+    }
+    .appbar .shield { flex: none; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+    .appbar .shield svg { width: 30px; height: 30px; }
+    .appbar .titles { flex: 1; min-width: 0; }
+    .appbar h1 { font-size: 17.5px; margin: 0; line-height: 1.2; font-weight: 700; letter-spacing: .1px; }
+    .appbar .privnote { color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+    .appbar .actions { display: flex; gap: 8px; align-items: center; flex: none; }
+    #status { font-size: 12px; margin-right: 4px; }
+    #status.ok { color: #3fb950; }
+    #status.warn { color: #d29922; }
+
+    .btn { height: 32px; padding: 0 14px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.small { height: 28px; padding: 0 10px; font-size: 11.5px; }
+
+    /* ---------- two-column card grid ---------- */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 1240px; margin: 0 auto; }
+    @media (max-width: 940px) { .grid { grid-template-columns: 1fr; } }
+
+    section.card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 9px;
+      padding: 13px 14px; min-width: 0;
+    }
+    .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+    .card-head .hicon { flex: none; display: inline-flex; }
+    .card-head .hicon svg { width: 17px; height: 17px; }
+    .card-head h2 { font-size: 13.5px; margin: 0; font-weight: 700; flex: 1; }
+    .card-head .count-badge { font-size: 10.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 20px; padding: 1px 9px; }
+    .card-sub { color: var(--muted); font-size: 11.5px; margin: 0 0 10px 25px; }
+    .card-sub a { color: var(--accent-text); }
+
+    /* ---------- compact data tables ---------- */
+    table.tbl { width: 100%; border-collapse: collapse; }
+    table.tbl th {
+      text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+      color: var(--muted); padding: 4px 8px 5px; border-bottom: 1px solid var(--border);
+    }
+    table.tbl td { padding: 5px 8px; border-bottom: 1px solid var(--rowline); font-size: 12px; vertical-align: middle; }
+    table.tbl tr:last-child td { border-bottom: none; }
+    table.tbl td.actions { white-space: nowrap; text-align: right; width: 1%; }
+    .tbl-empty { color: var(--muted); font-size: 12px; padding: 8px; }
+
+    .icon-btn { background: none; border: none; padding: 3px; cursor: pointer; color: var(--muted); border-radius: 5px; display: inline-flex; }
+    .icon-btn:hover { color: var(--accent-text); background: var(--btn); }
+    .icon-btn svg { width: 13px; height: 13px; }
+    .icon-btn.danger:hover { color: #f85149; }
+
+    /* provider rows */
+    .prov-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .prov-cell svg { flex: none; }
+    .prov-cell .pname { font-weight: 600; font-size: 12px; white-space: nowrap; }
+    .prov-cell .plink { color: var(--muted); font-size: 10px; text-decoration: none; display: block; }
+    .prov-cell .plink:hover { color: var(--accent-text); }
+    .status-badge { font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+    .status-badge.configured { background: rgba(63,185,80,.14); color: #3fb950; }
+    :root[data-theme="light"] .status-badge.configured, :root:not([data-theme="dark"]) .status-badge.configured { color: #1a7f37; }
+    .status-badge.optional { background: rgba(88,166,255,.13); color: var(--accent-text); }
+    .status-badge.missing { background: rgba(248,81,73,.13); color: #f85149; }
+    .key-input { width: 100%; min-width: 90px; background: var(--inputbg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 8px; font-size: 11.5px; height: 28px; outline: none; font-family: ui-monospace, monospace; }
+    .key-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,.18); }
+    .test-btn { height: 26px; padding: 0 10px; font-size: 11px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text2); cursor: pointer; white-space: nowrap; }
+    .test-btn:hover { border-color: var(--accent); color: var(--text); }
+    .test-btn.testing { opacity: .55; pointer-events: none; }
+    .kc-result { font-size: 10.5px; margin-top: 2px; display: none; }
+    .kc-result.ok { color: #3fb950; display: block; }
+    .kc-result.bad { color: #f85149; display: block; }
+    .kc-result.warn { color: #d29922; display: block; }
+    .keyless-row details { font-size: 11.5px; }
+    .keyless-row summary { cursor: pointer; color: var(--accent-text); padding: 6px 8px; font-size: 11.5px; }
+    .keyless-strip { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 8px 8px; }
+    .keyless-strip .kl { font-size: 10px; padding: 2px 9px; border-radius: 20px; background: rgba(63,185,80,.1); color: #3fb950; border: 1px solid rgba(63,185,80,.25); }
+
+    /* detection */
+    .det-label { font-size: 11px; font-weight: 700; color: var(--text2); margin: 0 0 6px; display: flex; align-items: center; gap: 5px; }
+    .det-label .info { color: var(--muted); cursor: help; display: inline-flex; }
+    .det-label .info svg { width: 12px; height: 12px; }
+    .det-grid { display: flex; flex-wrap: wrap; gap: 7px 16px; margin: 0 0 12px; }
+    .det-grid label { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text2); font-size: 12.5px; cursor: pointer; }
+    input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; }
+    textarea {
+      width: 100%; background: var(--inputbg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 7px 9px; font-size: 11.5px; outline: none;
+      min-height: 58px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; resize: vertical;
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,.16); }
+    textarea.invalid { border-color: #f85149; }
+    textarea.tall { min-height: 78px; }
+    .hint { color: var(--muted); font-size: 10.5px; margin: 3px 0 10px; }
+    .hint code, .card-sub code { background: var(--btn); padding: 1px 5px; border-radius: 4px; font-size: 10px; }
+    .live-err { color: #f85149; font-size: 11px; margin-top: 3px; }
+    .live-ok { color: #3fb950; font-size: 11px; margin-top: 3px; }
+
+    /* cmdb + customapi toolbars */
+    .toolbar { display: flex; gap: 7px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+    .toolbar input[type="text"] { flex: 1; min-width: 120px; background: var(--inputbg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 5px 9px; font-size: 12px; height: 30px; outline: none; }
+    .toolbar input[type="text"]:focus { border-color: var(--accent); }
+    .toolbar .spacer { flex: 1; }
+    .toolbar .count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .dd { position: relative; display: inline-block; }
+    .dd menu { position: absolute; top: calc(100% + 3px); left: 0; z-index: 5; background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 4px; margin: 0; min-width: 130px; box-shadow: 0 6px 18px rgba(0,0,0,.25); display: none; }
+    .dd.open menu { display: block; }
+    .dd menu button { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 11.5px; padding: 5px 9px; border-radius: 5px; cursor: pointer; }
+    .dd menu button:hover { background: var(--btn); }
+
+    /* type chips in custom api table */
+    .type-chip { font-size: 9.5px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: rgba(88,166,255,.12); color: var(--accent-text); margin-right: 3px; white-space: nowrap; }
+    .method-cell { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--text2); }
+    .mono-cell { font-family: ui-monospace, monospace; font-size: 11px; }
+
+    /* inline forms */
+    .inline-form { border: 1px solid var(--accent); border-radius: 8px; padding: 11px; margin: 8px 0; background: var(--panel); }
+    .inline-form label { display: block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 7px 0 3px; }
+    .inline-form input, .inline-form select, .inline-form textarea { width: 100%; box-sizing: border-box; background: var(--inputbg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; padding: 5px 8px; font-family: inherit; min-height: 28px; }
+    .inline-form textarea { min-height: 44px; }
+    .inline-form .frow { display: flex; gap: 8px; }
+    .inline-form .frow > div { flex: 1; }
+    .inline-form .ferr { color: #f85149; font-size: 11px; margin-top: 6px; }
+    .inline-form .factions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+
+    .cmdb-schema { font-size: 11.5px; margin: 6px 0; }
+    .cmdb-schema summary { cursor: pointer; color: var(--accent-text); font-size: 11.5px; }
+    .cmdb-schema pre { background: var(--inputbg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; font-size: 10px; overflow-x: auto; color: var(--text2); }
+    #cmdbStatus { font-size: 11.5px; }
+
+    /* behavior rows + toggles */
+    .pref-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--rowline); }
+    .pref-row:last-child { border-bottom: none; }
+    .pref-row .plabel { flex: 1; font-size: 12.5px; color: var(--text); }
+    .pref-row .pnote { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+    .pref-row select { background: var(--inputbg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 8px; font-size: 12px; height: 28px; }
+    .switch { position: relative; width: 34px; height: 19px; flex: none; cursor: pointer; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch .track { position: absolute; inset: 0; border-radius: 20px; background: var(--btn); border: 1px solid var(--border); transition: background .15s; }
+    .switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+    .switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + .track::after { transform: translateX(15px); background: #fff; }
+  
+    /* styled scrollbars: thin, rounded, theme-aware */
+    * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb, #999) transparent; }
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb, #999); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover, #777); border: 2px solid transparent; background-clip: content-box; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+
+    .defang-types { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .dt-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--text2); background: var(--btn, #eef1f5); border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px; cursor: pointer; user-select: none; }
+    .dt-chip input { accent-color: #1c7ed6; margin: 0; }
+    .dt-chip:has(input:checked) { border-color: #1c7ed6; color: var(--text); background: rgba(28,126,214,.09); }
+</style>
+</head>
+<body>
+  <div class="appbar">
+    <span class="shield"><svg viewBox="0 0 24 24"><path fill="#2563eb" d="M12 1.5 3.5 5v6c0 5.3 3.6 9.4 8.5 11 4.9-1.6 8.5-5.7 8.5-11V5z"/><path fill="#fff" d="M10.6 15.6 7.4 12.4l1.3-1.3 1.9 1.9 4.7-4.7 1.3 1.3z"/></svg></span>
+    <div class="titles">
+      <h1>IOC Lookup — Options</h1>
+      <div class="privnote">Keys are stored locally and only sent to each provider. Content scripts never see key values.</div>
+    </div>
+    <div class="actions">
+      <span id="status"></span>
+      <button class="btn" id="resetBtn">Reset to defaults</button>
+      <button class="btn primary" id="save">Save changes</button>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <section class="card" id="keys">
+      <div class="card-head">
+        <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
+        <h2>API Keys</h2>
+        <span class="count-badge" id="provCount"></span>
+      </div>
+      <p class="card-sub">Configure provider keys. Some providers work without a key.</p>
+      <table class="tbl" id="keyTable">
+        <thead><tr><th>Provider</th><th>Status</th><th>API Key / Token</th><th>Test</th><th></th></tr></thead>
+        <tbody id="keyRows"></tbody>
+      </table>
+      <div class="keyless-row">
+        <details>
+          <summary>Providers that work without a key (6)</summary>
+          <div class="keyless-strip">
+            <span class="kl">RDAP WHOIS</span>
+            <span class="kl">Shodan InternetDB</span>
+            <span class="kl">crt.sh</span>
+            <span class="kl">NVD (low rate)</span>
+            <span class="kl">urlscan archived search</span>
+            <span class="kl">GreyNoise (limited)</span>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="card" id="detection">
+      <div class="card-head">
+        <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="#2563eb" stroke="none"/></svg></span>
+        <h2>Detection</h2>
+      </div>
+      <p class="card-sub">Choose IOC types and customize detection. Applies to newly scanned content — refresh open pages.</p>
+      <div class="det-label">IOC types to detect</div>
+      <div class="det-grid">
+        <label><input type="checkbox" class="det-type" data-type="ip" /> IPs</label>
+        <label><input type="checkbox" class="det-type" data-type="domain" /> Domains</label>
+        <label><input type="checkbox" class="det-type" data-type="url" /> URLs</label>
+        <label><input type="checkbox" class="det-type" data-type="hash" /> Hashes</label>
+        <label><input type="checkbox" class="det-type" data-type="cve" /> CVEs</label>
+        <label><input type="checkbox" class="det-type" data-type="email" /> Emails</label>
+        <label><input type="checkbox" class="det-type" data-type="eventid" /> Event IDs</label>
+      </div>
+      <div class="det-label">Custom detection patterns (regex) <span class="info" title="One per line: name | type | regex — type is ip, domain, url, hash, cve, email (inherits that type's providers) or custom (badge + copy only). Case-insensitive; no slashes or flags."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span></div>
+      <textarea id="customPatterns" placeholder="Internal hostname | domain | \bSRV-[A-Z0-9]{6}\.internal\b&#10;Ticket ID | custom | \bINC\d{7}\b"></textarea>
+      <div class="live-err" id="patternsLive"></div>
+      <div class="det-label" style="margin-top:10px;">Exceptions (regex) <span class="info" title="One regex per line, case-insensitive. Matching values are never badged at all — unlike the allowlist, which badges but blocks API calls."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span></div>
+      <textarea id="exceptions" placeholder="(?i)\binternal\.example\.com\b&#10;(?i)\b10\.\d+\.\d+\.\d+\b"></textarea>
+      <div class="live-err" id="exceptionsLive"></div>
+      <div class="live-err" id="patternErrors"></div>
+    </section>
+
+    <section class="card" id="cmdb">
+      <div class="card-head">
+        <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>
+        <h2>CMDB — Internal Asset Mapping</h2>
+      </div>
+      <p class="card-sub">Map IOCs to internal assets (IPs, domains, hosts). Matches appear underlined green; clicking shows your asset data.</p>
+
+      <details class="cmdb-schema">
+        <summary>Import schema examples (JSON / CSV)</summary>
+        <p style="margin:6px 0 2px;"><b>JSON</b> — array of objects; only <code>value</code> and <code>name</code> required; <code>type</code> is one of <code>ip domain url hash cve email custom</code>:</p>
+        <pre>[
+  { "value": "10.0.0.5", "type": "ip", "name": "Primary domain controller",
+    "category": "Server", "criticality": "Critical", "notes": "DC01 — HQ site" },
+  { "value": "SRV-FINANCE-01", "type": "custom", "name": "Finance app server",
+    "category": "Application", "criticality": "High", "notes": "Owner: finance IT" }
+]</pre>
+        <p style="margin:6px 0 2px;"><b>CSV</b> — header row required, quote fields containing commas:</p>
+        <pre>value,type,name,category,criticality,notes
+10.0.0.5,ip,Primary domain controller,Server,Critical,"DC01 — HQ site"</pre>
+        <p style="margin:4px 0 0;">Categories: Server, Workstation, Network device, Application, Service, Account, Person, Location, Other. Importing an existing value <b>updates</b> it.</p>
+      </details>
+
+      <div class="toolbar">
+        <input type="text" id="cmdbSearch" placeholder="Search assets (IP, domain, hostname)…" />
+        <button class="btn primary small" id="cmdbAdd">Add asset</button>
+      </div>
+      <div class="toolbar">
+        <div class="dd" id="impDd">
+          <button class="btn small" id="impBtn">Import ▾</button>
+          <menu>
+            <button id="cmdbImportBtn">JSON or CSV file…</button>
+          </menu>
+        </div>
+        <div class="dd" id="expDd">
+          <button class="btn small" id="expBtn">Export ▾</button>
+          <menu>
+            <button id="cmdbExportJson">As JSON</button>
+            <button id="cmdbExportCsv">As CSV</button>
+          </menu>
+        </div>
+        <span class="spacer"></span>
+        <span class="count" id="cmdbCount"></span>
+        <input type="file" id="cmdbFile" accept=".json,.csv,application/json,text/csv,text/plain" style="display:none" />
+        <span id="cmdbStatus"></span>
+      </div>
+
+      <div class="inline-form" id="cmdbForm" style="display:none">
+        <label>Asset name *</label>
+        <input type="text" id="cf-name" placeholder="e.g. Finance file server" />
+        <div class="frow">
+          <div><label>Value *</label><input type="text" id="cf-value" placeholder="10.0.0.5 or SRV-FINANCE-01" /></div>
+          <div><label>Type</label><select id="cf-type"><option>custom</option><option>ip</option><option>domain</option><option>url</option><option>hash</option><option>cve</option><option>email</option></select></div>
+        </div>
+        <div class="frow">
+          <div><label>Category</label><select id="cf-category"><option>Server</option><option>Workstation</option><option>Network device</option><option>Application</option><option>Service</option><option>Account</option><option>Person</option><option>Location</option><option>Other</option></select></div>
+          <div><label>Criticality</label><select id="cf-criticality"><option value="">—</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
+        </div>
+        <label>Notes</label>
+        <textarea id="cf-notes" rows="2" placeholder="Owner, location, purpose…"></textarea>
+        <div class="ferr" id="cf-err"></div>
+        <div class="factions">
+          <button class="btn primary small" id="cf-save">Save asset</button>
+          <button class="btn small" id="cf-cancel">Cancel</button>
+        </div>
+      </div>
+
+      <table class="tbl" id="cmdbTable">
+        <thead><tr><th>IOC / Pattern</th><th>Asset (Name)</th><th>Type</th><th></th></tr></thead>
+        <tbody id="cmdbRows"></tbody>
+      </table>
+      <div class="tbl-empty" id="cmdbEmpty" style="display:none">No assets yet — add one above, import a file, or highlight text on a page → right-click → "Add to CMDB".</div>
+    </section>
+
+    <section class="card" id="customapi">
+      <div class="card-head">
+        <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="m7 10.8 10-5M7 13.2l10 5"/></svg></span>
+        <h2>Custom APIs</h2>
+        <button class="btn primary small" id="capAddBtn">+ Add API</button>
+      </div>
+      <p class="card-sub">Add custom IOC lookup endpoints. Use <code>{value}</code> and <code>{type}</code> placeholders in the URL. Auth secrets never leave the service worker.</p>
+
+      <div class="inline-form" id="capForm" style="display:none">
+        <label>Name *</label>
+        <input type="text" id="cap-name" placeholder="Internal Threat Intel" />
+        <label>URL template *</label>
+        <input type="text" id="cap-url" placeholder="https://ti.internal/api/lookup?ioc={value}" />
+        <div class="frow">
+          <div><label>IOC types *</label><input type="text" id="cap-types" placeholder="ip,domain,url,hash" value="ip,domain,url" /></div>
+          <div><label>Method</label><select id="cap-method"><option>GET</option><option>POST</option></select></div>
+        </div>
+        <div class="frow">
+          <div><label>Authentication</label><select id="cap-authtype"><option value="none">None</option><option value="header">Custom header</option><option value="bearer">Bearer token</option><option value="basic">Basic (user:pass)</option><option value="query">Query parameter</option></select></div>
+          <div><label>Auth key (header/param)</label><input type="text" id="cap-authkey" placeholder="X-API-Key" /></div>
+        </div>
+        <label>Auth secret</label>
+        <input type="password" id="cap-authval" placeholder="token or user:password" autocomplete="off" />
+        <div class="ferr" id="cap-err"></div>
+        <div class="factions">
+          <button class="btn primary small" id="cap-save">Save API</button>
+          <button class="btn small" id="cap-cancel">Cancel</button>
+        </div>
+      </div>
+
+      <table class="tbl" id="capTable">
+        <thead><tr><th>Name</th><th>IOC Types</th><th>Method</th><th></th></tr></thead>
+        <tbody id="capRows"></tbody>
+      </table>
+      <div class="tbl-empty" id="capEmpty" style="display:none">No custom APIs configured yet.</div>
+    </section>
+
+    <section class="card" id="allowlist">
+      <div class="card-head">
+        <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        <h2>Allowlist</h2>
+      </div>
+      <p class="card-sub">IOCs to exclude from lookup (one per line). Never sent to any API — badges show "allowlisted".</p>
+      <textarea class="tall" id="allowlist" placeholder="127.0.0.1&#10;10.0.0.0/8&#10;*.internal.example.com&#10;test.local"></textarea>
+    </section>
+
+    <section class="card" id="behavior">
+      <div class="card-head">
+        <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <h2>Behavior</h2>
+      </div>
+      <p class="card-sub">General extension behavior and defaults.</p>
+
+      <div class="pref-row">
+        <span class="plabel">Run lookups automatically on page load
+          <span class="pnote">Checks unique IOCs with the providers below once per page (max 15 IOCs). Results are cached.</span>
+        </span>
+        <span class="switch"><input type="checkbox" id="autoLookup" /><span class="track"></span></span>
+      </div>
+      <div class="pref-row">
+        <span class="plabel">Show case log after lookup
+          <span class="pnote">Confirms with a toast when a lookup result is written to the case log.</span>
+        </span>
+        <span class="switch"><input type="checkbox" id="showCaseLog" /><span class="track"></span></span>
+      </div>
+      <div class="pref-row">
+        <span class="plabel">Default lookup providers
+          <span class="pnote">Which providers automatic lookups use.</span>
+        </span>
+        <select id="defaultProviders">
+          <option value="configured">All configured</option>
+          <option value="keyless">Keyless only</option>
+          <option value="none">None</option>
+        </select>
+      </div>
+      <div class="pref-row">
+        <span class="plabel">Theme</span>
+        <select id="themeSel">
+          <option value="auto">Auto — follow system</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+      <div class="pref-row">
+        <span class="plabel">Site activation
+          <span class="pnote">Where the extension scans and badges content.</span>
+        </span>
+        <select id="siteMode" class="pref-select">
+          <option value="everywhere">Active everywhere</option>
+          <option value="include">Only on listed sites</option>
+          <option value="exclude">Everywhere except listed</option>
+        </select>
+      </div>
+      <div class="pref-row" id="sitePatternsRow" style="display:none">
+        <span class="plabel" style="font-weight:500">Site list
+          <span class="pnote">One domain per line — example.com covers all subdomains; *.example.com equivalent. Refresh open pages to apply.</span>
+        </span>
+      </div>
+      <div class="pref-row" id="sitePatternsRow2" style="display:none;padding-top:0">
+        <textarea id="sitePatterns" class="mono-area" rows="3" spellcheck="false" placeholder="wazuh.internal.example.com&#10;github.com&#10;*.corp.local" style="width:100%"></textarea>
+      </div>
+      <div class="pref-row">
+        <span class="plabel">Copy defanged by default
+          <span class="pnote">"Copy" buttons produce the defanged form (hxxp://, [.]).</span>
+        </span>
+        <span class="switch"><input type="checkbox" id="defangDefault" /><span class="track"></span></span>
+      </div>
+      <div class="pref-row" id="defangTypesRow" style="padding-top:0">
+        <span class="plabel" style="font-weight:500">Defang these types
+          <span class="pnote">Unchecked types copy raw. Alt+click on a badge always copies the opposite form. Hashes and CVEs are inert — nothing to defang.</span>
+        </span>
+        <span class="defang-types">
+          <label class="dt-chip"><input type="checkbox" id="dtIp" /> IPs</label>
+          <label class="dt-chip"><input type="checkbox" id="dtDomain" /> Domains</label>
+          <label class="dt-chip"><input type="checkbox" id="dtUrl" /> URLs</label>
+          <label class="dt-chip"><input type="checkbox" id="dtEmail" /> Emails</label>
+        </span>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="lib/detectors.js"></script>
+  <script src="lib/provider-icons.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
